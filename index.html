@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ vua giọng nói</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#241f1a; --muted:#6f665b; --line:#ddd5c7;
+  --light:#efe3c8; --dark:#b08558; --sel:#f2d560; --last:rgba(246,205,70,.55);
+  --accent:#2f6f5e; --accent-ink:#fff; --danger:#b3412f; --dot:rgba(30,30,30,.28);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1b1916; --panel:#26231f; --ink:#efe9de; --muted:#a39a8c; --line:#3a352e;
+    --light:#d8c9a6; --dark:#8a6540; --accent:#5fb89f; --accent-ink:#10231d; --dot:rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:1.25rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.9rem}
+.app{display:grid;gap:16px;max-width:980px;margin:0 auto;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.app{grid-template-columns:auto 1fr;align-items:start}}
+.boardwrap{--bs:min(calc(100vw - 32px),560px);width:var(--bs);position:relative}
+.board{width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  border:2px solid var(--ink);border-radius:4px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:calc(var(--bs)/8*.8);line-height:1;-webkit-tap-highlight-color:transparent}
+.sq.l{background:var(--light)} .sq.d{background:var(--dark)}
+.sq.last::before{content:"";position:absolute;inset:0;background:var(--last)}
+.sq.sel{background:var(--sel)!important}
+.sq.chk{background:radial-gradient(circle,#e5533d 0%,#e5533d 35%,transparent 75%),var(--light)}
+.sq.chk.d{background:radial-gradient(circle,#e5533d 0%,#e5533d 35%,transparent 75%),var(--dark)}
+.sq .p{position:relative;z-index:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans","Apple Symbols",sans-serif}
+.sq .p.w{color:#fff;text-shadow:1px 0 #222,-1px 0 #222,0 1px #222,0 -1px #222,1px 1px #222,-1px -1px #222,1px -1px #222,-1px 1px #222}
+.sq .p.b{color:#1a1a1a;text-shadow:0 0 1px #fff}
+.sq.mv::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:var(--dot);z-index:2}
+.sq.mv.cap::after{width:88%;height:88%;background:none;border:5px solid var(--dot)}
+.sq .co{position:absolute;font-size:calc(var(--bs)/8*.17);font-weight:600;opacity:.75;z-index:1;font-family:system-ui,sans-serif}
+.sq .co.f{right:3px;bottom:1px} .sq .co.r{left:3px;top:1px}
+.sq.l .co{color:#8a6540} .sq.d .co{color:#efe3c8}
+#promo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:5;border-radius:4px}
+#promo.on{display:flex}
+#promo div{background:var(--panel);padding:12px;border-radius:10px;display:flex;gap:8px}
+#promo button{font-size:2.2rem;width:64px;height:64px;padding:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px}
+#status{font-weight:600;min-height:1.5em}
+#status.over{color:var(--danger)}
+button,select,input[type=text]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer} button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.sq:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#mic{background:var(--accent);color:var(--accent-ink);border:0;font-weight:700;font-size:1.05rem;padding:14px;width:100%}
+#mic.on{background:var(--danger);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row label{display:flex;gap:6px;align-items:center;font-size:.92rem}
+#heard{min-height:3.2em;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:.95rem}
+#heard small{color:var(--muted);display:block}
+#opts{display:flex;flex-wrap:wrap;gap:8px}
+#opts:empty{display:none}
+.typed{display:flex;gap:8px} .typed input{flex:1;min-width:0}
+#moves{display:grid;grid-template-columns:2.2em 1fr 1fr;gap:2px 8px;font-variant-numeric:tabular-nums;max-height:170px;overflow:auto;font-size:.92rem}
+#moves .n{color:var(--muted)}
+.eng{font-size:.82rem;color:var(--muted)}
+.eng.bad{color:var(--danger)}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+details{font-size:.9rem} summary{cursor:pointer;color:var(--muted)}
+.kw{border-collapse:collapse;margin-top:6px;font-size:.85rem} .kw th{text-align:left;vertical-align:top;padding:4px 10px 4px 0;white-space:nowrap}
+.kw td{padding:4px 0}
+.log{white-space:pre-wrap;font-size:.78rem;max-height:160px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>Cờ vua giọng nói</h1>
+<p class="sub">Đấu với Stockfish 19. Chạm vào quân để đi, hoặc bấm micro và nói nước đi.</p>
+
+<div class="app">
+  <div class="boardwrap">
+    <div id="board" class="board" role="grid" aria-label="Bàn cờ"></div>
+    <div id="promo"><div id="promoBtns"></div></div>
+  </div>
+
+  <div class="panel">
+    <div id="status" aria-live="polite">Đang tải engine…</div>
+
+    <button id="mic" type="button">🎤 Bật nghe rảnh tay</button>
+    <p class="hint" id="hfHint">Bật một lần, sau đó cứ nói nước đi khi đến lượt bạn, không cần chạm vào máy. App tạm ngừng nghe lúc máy đi và đọc, rồi tự nghe lại.</p>
+    <div id="heard" aria-live="polite"><small>Câu nghe được sẽ hiện ở đây</small></div>
+    <div id="opts"></div>
+
+    <form class="typed" id="typedForm" autocomplete="off">
+      <input type="text" id="typed" placeholder="Hoặc gõ: e2e4, Nf3, mã f3, nhập thành" aria-label="Gõ nước đi">
+      <button type="submit">Đi</button>
+    </form>
+
+    <div class="row">
+      <label>Bạn cầm
+        <select id="side"><option value="w">Trắng</option><option value="b">Đen</option></select></label>
+      <label>Độ khó
+        <input type="range" id="level" min="0" max="20" value="5"> <span id="levelVal">5</span></label>
+    </div>
+    <div class="row">
+      <label>Giọng nói
+        <select id="lang"><option value="vi-VN">Tiếng Việt</option><option value="en-US">English</option></select></label>
+      <label><input type="checkbox" id="voiceOut" checked> Máy đọc nước đi</label>
+    </div>
+    <div class="row">
+      <button id="newBtn" type="button">Ván mới</button>
+      <button id="undoBtn" type="button">Đi lại</button>
+      <button id="flipBtn" type="button">Lật bàn</button>
+    </div>
+
+    <div id="moves" aria-label="Danh sách nước đi"></div>
+    <div id="eng" class="eng">Engine: đang tải…</div>
+    <p class="hint">Ví dụ nói: “e hai e bốn”, “mã f ba”, “tượng c bốn”, “tốt e ăn d năm”, “nhập thành gần”, “nhập thành xa”. Nếu không rõ, app sẽ hỏi lại.</p>
+
+    <details>
+      <summary>Bảng từ khóa nên nói (nói đúng sẽ ít nghe nhầm)</summary>
+      <table class="kw">
+        <tr><th>Cột</th><td>a “a” · b “bê” · c “xê” · d “đê” · e “e” · f “ép” · g “giê” · h “hát”</td></tr>
+        <tr><th>Hàng</th><td>1 “một” · 2 “hai” · 3 “ba” · 4 “bốn” · 5 “năm” · 6 “sáu” · 7 “bảy” · 8 “tám”</td></tr>
+        <tr><th>Quân</th><td>mã · tượng · xe · hậu · vua · tốt</td></tr>
+        <tr><th>Tiếng Anh</th><td>alpha bravo charlie delta echo foxtrot golf hotel · one … eight · knight bishop rook queen king</td></tr>
+        <tr><th>Cách nói</th><td>[quân] [ô đi] [ô đến], ví dụ “mã g một f ba”. Nói rõ từng từ, ngắt nhẹ giữa các ô. Chọn “English” nếu giọng Việt hay bị sai.</td></tr>
+      </table>
+    </details>
+    <details>
+      <summary>Lệnh giọng nói</summary>
+      <table class="kw">
+        <tr><th>Điều khiển</th><td>“đi lại” · “ván mới” · “đầu hàng” · “xin hòa” · “lặp lại” hoặc “nước vừa rồi”</td></tr>
+        <tr><th>Hỏi bàn cờ</th><td>“đọc bàn cờ” · “quân trắng ở đâu” · “vua đen ở đâu” · “xe trắng ở đâu” · “e bốn có gì”</td></tr>
+        <tr><th>Xác nhận</th><td>App chỉ hỏi “đúng không?” khi chưa chắc nước đi, hoặc với “ván mới” và “đầu hàng”. Trả lời “đúng” hoặc “sai”.</td></tr>
+      </table>
+    </details>
+    <details>
+      <summary>Nhật ký câu nghe sai (<span id="logCount">0</span>)</summary>
+      <p class="hint">App ghi lại những câu phải đoán hoặc không hiểu. Sao chép gửi cho mình để chỉnh từ điển đúng giọng của bạn.</p>
+      <pre id="logText" class="log"></pre>
+      <div class="row"><button type="button" id="logCopy">Sao chép</button><button type="button" id="logClear">Xóa</button></div>
+    </details>
+  </div>
+</div>
+
+<script src="chess.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const GLYPH = {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const NAME = {vi:{p:'tốt',n:'mã',b:'tượng',r:'xe',q:'hậu',k:'vua'},
+              en:{p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'}};
+
+/* ====================== PARSER: lời nói -> nước đi ====================== */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+const PIECE = {ma:'n',ngua:'n',knight:'n',night:'n',horse:'n',tuong:'b',bishop:'b',rook:'r',hau:'q',queen:'q',
+               vua:'k',king:'k',tot:'p',pawn:'p'};
+const FILE  = {a:'a',ay:'a',alpha:'a',
+               b:'b',be:'b',bi:'b',pe:'b',bee:'b',bravo:'b',
+               c:'c',ce:'c',se:'c',si:'c',xi:'c',see:'c',charlie:'c',
+               d:'d',de:'d',dee:'d',delta:'d',
+               e:'e',ee:'e',echo:'e',
+               f:'f',ef:'f',eff:'f',ep:'f',eph:'f',phe:'f',foxtrot:'f',
+               g:'g',gie:'g',ghi:'g',gi:'g',ji:'g',gee:'g',golf:'g',
+               h:'h',hat:'h',hach:'h',hac:'h',ach:'h',aitch:'h',hotel:'h'};
+const RANK  = {mot:1,moot:1,hai:2,hay:2,ba:3,bon:4,bom:4,tu:4,nam:5,sau:6,sao:6,bay:7,bai:7,tam:8,
+               one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8};
+
+const compact = s => s.replace(/[\s\-x:=+#.,!?]/g,'').replace(/0/g,'o');
+
+function lev(a,b){
+  const m=a.length, n=b.length, d=[];
+  for(let i=0;i<=m;i++){ d[i]=[i]; for(let j=1;j<=n;j++) d[i][j]= i===0 ? j : 0; }
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+const FUZZ_KEYS = [
+  ...Object.keys(PIECE).map(k => [k,{t:'piece',v:PIECE[k]}]),
+  ...Object.keys(FILE).map(k => [k,{t:'file',v:FILE[k]}]),
+  ...Object.keys(RANK).map(k => [k,{t:'rank',v:RANK[k]}])
+].filter(([k]) => k.length >= 3);
+function fuzzyWord(w){        // từ lạ -> từ gần nhất (sai tối đa 1 ký tự), bỏ qua nếu mơ hồ
+  if(w.length < 3) return null;
+  let best = 2, hit = null, tie = false;
+  for(const [k,e] of FUZZ_KEYS){
+    const d = lev(w,k);
+    if(d < best){ best = d; hit = e; tie = false; }
+    else if(d === best && hit && (hit.t !== e.t || hit.v !== e.v)) tie = true;
+  }
+  return (best <= 1 && !tie) ? hit : null;
+}
+
+function directMatch(raw, moves){
+  const c = compact(norm(raw));
+  if(!c) return [];
+  return moves.filter(m => {
+    const san = compact(m.san.toLowerCase());
+    const lan = (m.from + m.to + (m.promotion||'')).toLowerCase();
+    return c === san || c === lan || (m.promotion && c === m.from + m.to);
+  });
+}
+function decide(cands, promo){
+  const groups = new Map();
+  for(const m of cands){
+    const k = m.from + m.to;
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(m);
+  }
+  if(groups.size === 1){
+    const arr = [...groups.values()][0];
+    const m = arr.length > 1 ? (arr.find(x => x.promotion === (promo||'q')) || arr[0]) : arr[0];
+    return {status:'ok', move:m};
+  }
+  if(groups.size > 1) return {status:'ambiguous', options:[...groups.values()].map(a => a[0]).slice(0,6)};
+  return {status:'none'};
+}
+function toEvents(words, fuzzy){
+  const ev = [];
+  const isRankWord = w => w !== undefined && (RANK[w] !== undefined || (fuzzy && (fuzzyWord(w)||{}).t === 'rank'));
+  for(let i=0;i<words.length;i++){
+    const w = words[i];
+    if(/^([a-h][1-8])+$/.test(w)){ w.match(/[a-h][1-8]/g).forEach(v => ev.push({t:'sq',v})); continue; }
+    if(w === 'xe'){   // "xe" = quân xe, hoặc cột c ("xê") nếu theo sau là số hàng
+      if(isRankWord(words[i+1])) ev.push({t:'file',v:'c'}); else ev.push({t:'piece',v:'r'});
+      continue;
+    }
+    if(PIECE[w]) ev.push({t:'piece',v:PIECE[w]});
+    else if(FILE[w]) ev.push({t:'file',v:FILE[w]});
+    else if(RANK[w] !== undefined) ev.push({t:'rank',v:RANK[w]});
+    else if(fuzzy){
+      if(/^[a-h1-8]{2,6}$/.test(w)){            // dính chữ kiểu "e24", "ee4"
+        for(const ch of w) ev.push(/[a-h]/.test(ch) ? {t:'file',v:ch} : {t:'rank',v:+ch});
+      } else { const h = fuzzyWord(w); if(h) ev.push({...h}); }
+    }
+  }
+  return ev;
+}
+function scoreMoves(moves, E){
+  if(!E.sq.length && !E.stray.length && !E.strayR.length) return {status:'none'};
+  const sc = moves.map(m => {
+    let s = 0;
+    if(E.piece) s += (m.piece === E.piece) ? 3 : -3; else if(m.piece === 'p') s += 0.5;
+    E.sq.forEach(q => { if(q === m.to) s += 4; if(q === m.from) s += 3; });
+    E.stray.forEach(h => { if(h.v === m.to[0]) s += 1.5; if(h.v === m.from[0]) s += 1; });
+    E.strayR.forEach(h => { if(String(h.v) === m.to[1]) s += 1.5; if(String(h.v) === m.from[1]) s += 1; });
+    return {m, s};
+  }).filter(x => x.s > 0).sort((a,b) => b.s - a.s);
+  if(!sc.length || sc[0].s < 3) return {status:'none'};
+  const top = sc[0].s;
+  const r = decide(sc.filter(x => x.s >= top - 0.5).map(x => x.m), E.promo);
+  r.fuzzy = true;
+  return r;
+}
+function parse(raw, game, fuzzy){
+  const moves = game.moves({verbose:true});
+  if(!raw || !raw.trim()) return {status:'none'};
+  const d = directMatch(raw, moves);
+  if(d.length) return decide(d, null);
+
+  const s = norm(raw).replace(/-/g,' ');
+  if(/nhap thanh|castl/.test(s)){
+    const long = /\b(xa|dai|long|queen ?side)\b/.test(s);
+    const c = moves.filter(m => m.flags.includes(long ? 'q' : 'k'));
+    return c.length ? decide(c) : {status:'none'};
+  }
+  const words = s.replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+  const ev = toEvents(words, fuzzy);
+  const sq = [], stray = [], strayR = [];
+  let piece = null, promo = null;
+  for(let i=0;i<ev.length;i++){
+    const e = ev[i];
+    if(e.t === 'sq') sq.push(e.v);
+    else if(e.t === 'file'){
+      const n = ev[i+1];
+      if(n && n.t === 'rank'){ sq.push(e.v + n.v); i++; }
+      else stray.push({v:e.v, before:sq.length});
+    } else if(e.t === 'rank') strayR.push({v:e.v, before:sq.length});
+    else if(e.t === 'piece'){
+      if(sq.length === 0){ if(!piece) piece = e.v; } else promo = e.v;
+    }
+  }
+  let res = {status:'none'};
+  if(sq.length >= 2){
+    const c = moves.filter(m => m.from === sq[0] && m.to === sq[1]);
+    if(c.length) res = decide(c, promo);
+  }
+  if(res.status === 'none' && sq.length >= 1){
+    const to = sq[sq.length-1];
+    let c = moves.filter(m => m.to === to);
+    if(piece) c = c.filter(m => m.piece === piece);
+    else { const pw = c.filter(m => m.piece === 'p'); if(pw.length) c = pw; }
+    const hint = stray.find(h => h.before === 0);
+    if(hint){ const f = c.filter(m => m.from[0] === hint.v); if(f.length) c = f; }
+    res = decide(c, promo);
+  }
+  if(res.status !== 'none' || !fuzzy) return res;
+  return scoreMoves(moves, {sq, stray, strayR, piece, promo});
+}
+
+/* ====================== TRẠNG THÁI ====================== */
+const game = new Chess();
+let humanColor = 'w', flipped = false, selected = null, targets = [], lastMove = null;
+let engine = null, engineReady = false, thinking = false, pendingEngine = false;
+let rec = null, listening = false;
+let starting = false, handsFree = false, speaking = false, micBlocked = false, quickFails = 0, listenStart = 0, restartTimer = null, wakeLock = null;
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('vc_'+k); return v === null ? d : v; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('vc_'+k, v); }catch(e){} }
+};
+const langKey = () => $('lang').value.startsWith('vi') ? 'vi' : 'en';
+let ended = null, pending = null, pendingTimer = null, engineScore = null;
+const isOver = () => game.game_over() || !!ended;
+const humanTurn = () => game.turn() === humanColor && !isOver();
+
+/* ====================== VẼ BÀN CỜ ====================== */
+const boardEl = $('board');
+function orientationWhite(){ return (humanColor === 'w') !== flipped; }
+
+function render(){
+  boardEl.innerHTML = '';
+  const white = orientationWhite();
+  const files = 'abcdefgh';
+  const kingSq = game.in_check() ? findKing(game.turn()) : null;
+  for(let r=0;r<8;r++){
+    for(let f=0;f<8;f++){
+      const rank = white ? 8-r : r+1;
+      const file = white ? files[f] : files[7-f];
+      const name = file + rank;
+      const light = (files.indexOf(file) + rank) % 2 === 1;
+      const el = document.createElement('div');
+      el.className = 'sq ' + (light ? 'l' : 'd');
+      el.dataset.sq = name;
+      el.setAttribute('role','gridcell');
+      el.tabIndex = -1;
+      if(lastMove && (lastMove.from === name || lastMove.to === name)) el.classList.add('last');
+      if(selected === name) el.classList.add('sel');
+      if(kingSq === name) el.classList.add('chk');
+      const t = targets.find(m => m.to === name);
+      if(t){ el.classList.add('mv'); if(game.get(name) || (t.flags||'').includes('e')) el.classList.add('cap'); }
+      const pc = game.get(name);
+      if(pc){
+        const sp = document.createElement('span');
+        sp.className = 'p ' + pc.color;
+        sp.textContent = GLYPH[pc.type] + '︎';
+        el.appendChild(sp);
+      }
+      if(f === 0){ const c = document.createElement('span'); c.className = 'co r'; c.textContent = rank; el.appendChild(c); }
+      if(r === 7){ const c = document.createElement('span'); c.className = 'co f'; c.textContent = file; el.appendChild(c); }
+      el.setAttribute('aria-label', name + (pc ? ', ' + NAME[langKey()][pc.type] + (pc.color==='w' ? (langKey()==='vi'?' trắng':' white') : (langKey()==='vi'?' đen':' black')) : ''));
+      boardEl.appendChild(el);
+    }
+  }
+  renderMoves();
+}
+function findKing(color){
+  for(const f of 'abcdefgh') for(let r=1;r<=8;r++){
+    const p = game.get(f+r); if(p && p.type==='k' && p.color===color) return f+r;
+  }
+  return null;
+}
+function renderMoves(){
+  const h = game.history(), el = $('moves');
+  el.innerHTML = '';
+  for(let i=0;i<h.length;i+=2){
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = (i/2+1) + '.';
+    const a = document.createElement('span'); a.textContent = h[i];
+    const b = document.createElement('span'); b.textContent = h[i+1] || '';
+    el.append(n,a,b);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ====================== TRẠNG THÁI / THÔNG BÁO ====================== */
+function resultText(){
+  const vi = langKey()==='vi';
+  if(ended) return ended;
+  if(game.in_checkmate()){
+    const humanWon = game.turn() !== humanColor;
+    return vi ? (humanWon ? 'Chiếu hết! Bạn thắng.' : 'Chiếu hết! Máy thắng.')
+              : (humanWon ? 'Checkmate! You win.' : 'Checkmate! The computer wins.');
+  }
+  if(game.in_stalemate()) return vi ? 'Hòa: hết nước đi (pat).' : 'Draw by stalemate.';
+  if(game.in_threefold_repetition()) return vi ? 'Hòa: lặp lại thế cờ 3 lần.' : 'Draw by repetition.';
+  if(game.insufficient_material()) return vi ? 'Hòa: không đủ quân chiếu hết.' : 'Draw: insufficient material.';
+  return vi ? 'Hòa.' : 'Draw.';
+}
+function updateStatus(){
+  const st = $('status');
+  st.classList.remove('over');
+  if(!engineReady && !thinking && !engineFailed){ st.textContent = 'Đang tải engine…'; }
+  else if(isOver()){ st.textContent = resultText(); st.classList.add('over'); }
+  else if(thinking){ st.textContent = 'Máy đang nghĩ…'; }
+  else {
+    st.textContent = (humanTurn() ? 'Đến lượt bạn' : 'Lượt của máy') + (game.in_check() ? ' (đang bị chiếu)' : '');
+  }
+  $('undoBtn').disabled = thinking || game.history().length === 0;
+  $('newBtn').disabled = thinking;
+  $('mic').disabled = !SR;
+  saveGame();
+  if(typeof syncListening === 'function') syncListening();
+}
+function setHeard(main, sub){
+  const h = $('heard'); h.innerHTML = '';
+  const a = document.createElement('div'); a.textContent = main; h.appendChild(a);
+  if(sub){ const s = document.createElement('small'); s.textContent = sub; h.appendChild(s); }
+}
+
+/* ====================== ĐỌC NƯỚC ĐI (TTS) ====================== */
+function describe(m, lang){
+  const vi = lang === 'vi', N = NAME[lang];
+  const sp = sq => sq[0] + ' ' + sq[1];
+  let t;
+  if(m.flags.includes('k')) t = vi ? 'nhập thành gần' : 'castles kingside';
+  else if(m.flags.includes('q')) t = vi ? 'nhập thành xa' : 'castles queenside';
+  else {
+    t = vi ? `${N[m.piece]} ${sp(m.from)} đến ${sp(m.to)}` : `${N[m.piece]} ${sp(m.from)} to ${sp(m.to)}`;
+    if(m.captured) t += vi ? `, ăn ${N[m.captured]}` : `, takes ${N[m.captured]}`;
+    if(m.promotion) t += vi ? `, phong ${N[m.promotion]}` : `, promotes to ${N[m.promotion]}`;
+  }
+  if(m.san.includes('#')) t += vi ? '. Chiếu hết' : '. Checkmate';
+  else if(m.san.includes('+')) t += vi ? '. Chiếu' : '. Check';
+  return t;
+}
+function speak(text){
+  return new Promise(res => {
+    if(!$('voiceOut').checked || !('speechSynthesis' in window)) return res();
+    speaking = true; syncListening();            // tắt mic khi máy đang nói để không nghe lẫn
+    let done = false;
+    const fin = () => { if(done) return; done = true; speaking = false; res(); setTimeout(syncListening, 350); };
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = $('lang').value;
+      const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.replace('_','-').toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase()));
+      if(v) u.voice = v;
+      u.onend = u.onerror = fin;
+      speechSynthesis.speak(u);
+      setTimeout(fin, 8000);
+    }catch(e){ fin(); }
+  });
+}
+
+/* ====================== ENGINE ====================== */
+let engineFailed = false;
+function send(cmd){ if(engine) engine.postMessage(cmd); }
+function initEngine(){
+  try{
+    engine = new Worker('stockfish-19-lite-single.js');
+  }catch(e){ return engineError(e); }
+  engine.onerror = e => engineError(e);
+  engine.onmessage = ev => {
+    const line = typeof ev.data === 'string' ? ev.data : '';
+    if(!line) return;
+    if(line === 'uciok'){ send('setoption name Skill Level value ' + $('level').value); send('isready'); }
+    else if(line === 'readyok'){
+      engineReady = true;
+      $('eng').textContent = 'Engine: Stockfish 19 (lite) sẵn sàng';
+      updateStatus();
+      if(pendingEngine){ pendingEngine = false; engineTurn(); }
+    }
+    else if(line.startsWith('info') && line.includes(' score ')){
+      const m = line.match(/score (cp|mate) (-?\d+)/); if(m) engineScore = {k:m[1], v:+m[2]};
+    }
+    else if(line.startsWith('bestmove')) onBestMove(line.split(/\s+/)[1]);
+  };
+  send('uci');
+}
+function engineError(e){
+  engineFailed = true;
+  const el = $('eng'); el.classList.add('bad');
+  el.textContent = 'Không tải được engine. Hãy mở app qua http://localhost hoặc GitHub Pages (không mở trực tiếp file), và để file .js và .wasm cùng thư mục với index.html.';
+  $('status').textContent = 'Engine chưa chạy';
+  console.error('Engine error', e);
+}
+function engineTurn(){
+  if(isOver()) return;
+  if(!engineReady){ pendingEngine = true; return; }
+  thinking = true; updateStatus();
+  const lvl = +$('level').value;
+  send('position fen ' + game.fen());
+  send('go movetime ' + (300 + lvl * 40));
+}
+function onBestMove(uci){
+  thinking = false;
+  if(!uci || uci === '(none)'){ updateStatus(); return; }
+  const mv = game.move({from:uci.slice(0,2), to:uci.slice(2,4), promotion:uci.slice(4,5) || undefined});
+  if(!mv){ console.error('Illegal engine move', uci); updateStatus(); return; }
+  lastMove = mv; selected = null; targets = [];
+  const text = (langKey()==='vi' ? 'Máy đi: ' : 'Computer plays: ') + describe(mv, langKey());
+  const tail = isOver() ? resultText() : '';
+  const sp = speak(text + (tail ? '. ' + tail : ''));   // gọi trước để mic không kịp bật lại
+  render(); updateStatus();
+  setHeard(text, mv.san);
+  sp.then(() => syncListening());
+}
+
+/* ====================== ĐI QUÂN (NGƯỜI) ====================== */
+function playHuman(m){
+  if(!humanTurn() || thinking) return false;
+  const mv = game.move({from:m.from, to:m.to, promotion:m.promotion});
+  if(!mv) return false;
+  lastMove = mv; selected = null; targets = [];
+  clearPending();
+  render(); updateStatus();
+  if(isOver()) speak(resultText());
+  else engineTurn();
+  return true;
+}
+boardEl.addEventListener('click', e => {
+  const el = e.target.closest('.sq'); if(!el) return;
+  if(!humanTurn() || thinking) return;
+  const name = el.dataset.sq;
+  if(selected){
+    const cand = targets.filter(m => m.to === name);
+    if(cand.length){
+      if(cand.length > 1 && cand[0].promotion) return askPromotion(cand);
+      playHuman(cand[0]); return;
+    }
+  }
+  const pc = game.get(name);
+  if(pc && pc.color === humanColor){
+    selected = name;
+    targets = game.moves({square:name, verbose:true});
+  } else { selected = null; targets = []; }
+  render();
+});
+function askPromotion(cand){
+  const box = $('promoBtns'); box.innerHTML = '';
+  for(const t of ['q','r','b','n']){
+    const m = cand.find(x => x.promotion === t); if(!m) continue;
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = GLYPH[t] + '︎';
+    b.title = NAME.vi[t]; b.setAttribute('aria-label', NAME.vi[t]);
+    b.onclick = () => { $('promo').classList.remove('on'); playHuman(m); };
+    box.appendChild(b);
+  }
+  $('promo').classList.add('on');
+}
+
+/* ====================== LỜI NÓI / GÕ CHỮ -> NƯỚC ĐI ====================== */
+function logMishear(kind, alts, extra){
+  try{
+    const arr = JSON.parse(store.get('log','[]'));
+    arr.push({t:new Date().toISOString().slice(0,16).replace('T',' '), k:kind, heard:alts.slice(0,3), san:extra||'', fen:game.fen()});
+    while(arr.length > 40) arr.shift();
+    store.set('log', JSON.stringify(arr));
+  }catch(e){}
+  renderLog();
+}
+function renderLog(){
+  let arr = [];
+  try{ arr = JSON.parse(store.get('log','[]')); }catch(e){}
+  $('logCount').textContent = arr.length;
+  $('logText').textContent = arr.map(x => `${x.t} [${x.k}] nghe: ${x.heard.join(' | ')}${x.san ? ' => ' + x.san : ''}`).join('\n') || '(trống)';
+}
+function handleUtterances(alts, src){
+  const voice = src === 'voice';
+  if(pending){                                   // đang chờ trả lời "đúng không?"
+    const yn = yesNo(alts);
+    if(yn !== null){ resolvePending(yn); return true; }
+    clearPending();                              // nói câu khác: bỏ câu hỏi, xử lý như câu mới
+  }
+  if(handleIntent(alts)) return true;            // lệnh bằng giọng nói và câu hỏi về bàn cờ
+  if(!humanTurn() || thinking){
+    setHeard('“' + alts[0] + '”', 'Chưa đến lượt bạn.'); return false;
+  }
+  let amb = null;
+  for(const a of alts){
+    const r = parse(a, game);
+    if(r.status === 'ok'){
+      setHeard('“' + a + '”', '→ ' + r.move.san);
+      playHuman(r.move);
+      return true;
+    }
+    if(r.status === 'ambiguous' && !amb) amb = {a, r};
+  }
+  if(!amb){                                   // không khớp chính xác: so khớp mờ trên các nước hợp lệ
+    for(const a of alts){
+      const r = parse(a, game, true);
+      if(r.status === 'ok'){
+        setHeard('“' + a + '”', '→ ' + r.move.san + ' (chưa chắc, cần xác nhận)');
+        if(voice) logMishear('đoán', alts, r.move.san);
+        const vi = langKey()==='vi';
+        setPending({kind:'move', move:r.move},
+          (vi ? 'Ý bạn là ' : 'Do you mean ') + describe(r.move, langKey()) + (vi ? ', đúng không?' : ', right?'));
+        return true;
+      }
+      if(r.status === 'ambiguous' && !amb) amb = {a, r};
+    }
+  }
+  if(voice) logMishear(amb ? 'nhiều nước' : 'không hiểu', alts, '');
+  if(amb){
+    setHeard('“' + amb.a + '”', 'Có nhiều nước phù hợp, chọn một nước:');
+    const box = $('opts'); box.innerHTML = '';
+    for(const m of amb.r.options){
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = m.from + ' → ' + m.to + ' (' + m.san + ')';
+      b.onclick = () => playHuman(m);
+      box.appendChild(b);
+    }
+    speak(langKey()==='vi' ? 'Có nhiều nước phù hợp. Hãy nói rõ ô xuất phát và ô đến.' : 'Several moves match. Please say the from and to squares.');
+    return false;
+  }
+  setHeard('“' + alts[0] + '”', 'Không hiểu hoặc không phải nước đi hợp lệ. Thử lại, ví dụ: “e hai e bốn”.');
+  return false;
+}
+
+/* ====================== XÁC NHẬN (chỉ khi chưa chắc) ====================== */
+const YES_RE = /\b(dung|phai|ok|oke|okay|duoc|dong y|yes|yeah|yep|correct|right|chinh xac|vang|chuan)\b/;
+const NO_RE  = /\b(sai|khong|ko|no|nope|huy|thoi|wrong|cancel|nham)\b/;
+function yesNo(alts){
+  const s = alts.map(a => norm(a));
+  if(s.some(x => NO_RE.test(x))) return false;
+  if(s.some(x => YES_RE.test(x))) return true;
+  return null;
+}
+function clearPending(){
+  pending = null; clearTimeout(pendingTimer); $('opts').innerHTML = '';
+}
+function setPending(p, question){
+  clearPending();
+  pending = p;
+  pendingTimer = setTimeout(clearPending, 20000);
+  const box = $('opts');
+  const mk = (label, val) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => resolvePending(val); box.appendChild(b); };
+  mk(langKey()==='vi' ? '✓ Đúng' : '✓ Yes', true); mk(langKey()==='vi' ? '✗ Sai' : '✗ No', false);
+  setHeard(question);
+  speak(question);
+}
+function resolvePending(yes){
+  const p = pending; clearPending();
+  if(!p) return;
+  const vi = langKey()==='vi';
+  if(!yes){
+    const t = p.kind === 'move' ? (vi ? 'Đã hủy. Hãy nói lại nước đi.' : 'Cancelled. Say the move again.') : (vi ? 'Đã hủy.' : 'Cancelled.');
+    setHeard(t); speak(t); return;
+  }
+  if(p.kind === 'move'){ if(!playHuman(p.move)) setHeard(vi ? 'Không đi được nước đó nữa.' : 'That move is no longer possible.'); }
+  else if(p.kind === 'resign') doResign();
+  else if(p.kind === 'new') newGame();
+}
+
+/* ====================== LỆNH GIỌNG NÓI + HỎI VỀ BÀN CỜ ====================== */
+const joinList = (arr, vi) => arr.length < 2 ? arr.join('') : arr.slice(0,-1).join(', ') + (vi ? ' và ' : ' and ') + arr[arr.length-1];
+const sqSpeak = sq => sq[0] + ' ' + sq[1];
+const colorWord = (c, vi) => c === 'w' ? (vi ? 'trắng' : 'white') : (vi ? 'đen' : 'black');
+function piecesOf(color, type){
+  const out = [];
+  for(const f of 'abcdefgh') for(let r=1;r<=8;r++){
+    const p = game.get(f+r);
+    if(p && p.color === color && (!type || p.type === type)) out.push({t:p.type, sq:f+r});
+  }
+  return out;
+}
+function listSide(color){
+  const vi = langKey()==='vi', N = NAME[langKey()], parts = [];
+  for(const t of ['k','q','r','b','n','p']){
+    const a = piecesOf(color, t);
+    if(a.length) parts.push(N[t] + ' ' + joinList(a.map(x => sqSpeak(x.sq)), vi));
+  }
+  return (vi ? 'Quân ' : '') + colorWord(color, vi) + ': ' + parts.join('; ');
+}
+function wherePiece(color, type){
+  const vi = langKey()==='vi', N = NAME[langKey()];
+  const a = piecesOf(color, type);
+  const label = N[type] + ' ' + colorWord(color, vi);
+  return a.length ? label + (vi ? ' ở ' : ' on ') + joinList(a.map(x => sqSpeak(x.sq)), vi)
+                  : (vi ? 'Không còn ' : 'No ') + label;
+}
+function lastMoveText(){
+  const vi = langKey()==='vi';
+  const h = game.history({verbose:true});
+  if(!h.length) return vi ? 'Chưa có nước đi nào.' : 'No moves yet.';
+  const m = h[h.length-1];
+  return (m.color === humanColor ? (vi ? 'Bạn đi: ' : 'You played: ') : (vi ? 'Máy đi: ' : 'Computer played: ')) + describe(m, langKey());
+}
+function answer(text){ setHeard(text); speak(text); return true; }
+
+function squaresIn(words){
+  const ev = toEvents(words, false), out = [];
+  for(let i=0;i<ev.length;i++){
+    if(ev[i].t === 'sq') out.push(ev[i].v);
+    else if(ev[i].t === 'file' && ev[i+1] && ev[i+1].t === 'rank'){ out.push(ev[i].v + ev[i+1].v); i++; }
+  }
+  return out;
+}
+function doUndo(){
+  if(thinking || !game.history().length) return false;
+  clearPending(); ended = null;
+  game.undo();
+  if(game.turn() !== humanColor && game.history().length) game.undo();
+  const h = game.history({verbose:true});
+  lastMove = h.length ? h[h.length-1] : null;
+  selected = null; targets = [];
+  render(); updateStatus();
+  if(game.turn() !== humanColor) engineTurn();
+  return true;
+}
+function doResign(){
+  const vi = langKey()==='vi';
+  ended = vi ? 'Bạn đã đầu hàng. Máy thắng.' : 'You resigned. The computer wins.';
+  render(); updateStatus(); setHeard(ended); speak(ended);
+}
+function offerDraw(){
+  const vi = langKey()==='vi';
+  const sc = engineScore;
+  const accept = sc && ((sc.k === 'cp' && sc.v <= 30) || (sc.k === 'mate' && sc.v < 0));
+  if(accept){
+    ended = vi ? 'Hòa theo thỏa thuận.' : 'Draw by agreement.';
+    render(); updateStatus(); setHeard(ended); speak(vi ? 'Máy đồng ý hòa.' : 'The computer accepts the draw.');
+  } else answer(vi ? 'Máy từ chối hòa, mời bạn đi tiếp.' : 'The computer declines the draw. Your move.');
+  return true;
+}
+function handleIntent(alts){
+  const vi = langKey()==='vi';
+  const raw = alts[0] || '';
+  const s = norm(raw).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+  if(!s) return false;
+  const quote = () => setHeard('“' + raw + '”');
+  if(/\b(dau hang|bo cuoc|resign|give up)\b/.test(s)){
+    if(isOver()) return answer(vi ? 'Ván đã kết thúc.' : 'The game is over.');
+    quote(); setPending({kind:'resign'}, vi ? 'Bạn muốn đầu hàng, đúng không?' : 'Do you want to resign?'); return true;
+  }
+  if(/\b(xin hoa|de nghi hoa|cau hoa|offer draw|offer a draw|draw)\b/.test(s)){
+    if(isOver()) return answer(vi ? 'Ván đã kết thúc.' : 'The game is over.');
+    return offerDraw();
+  }
+  if(/\b(van moi|choi lai|bat dau lai|new game|restart)\b/.test(s)){
+    quote(); setPending({kind:'new'}, vi ? 'Bắt đầu ván mới, đúng không?' : 'Start a new game?'); return true;
+  }
+  if(/\b(di lai|lui lai|quay lai|huy nuoc|undo|take back)\b/.test(s)){
+    if(thinking) return answer(vi ? 'Máy đang nghĩ, chờ một chút.' : 'The computer is thinking.');
+    if(!doUndo()) return answer(vi ? 'Chưa có nước nào để đi lại.' : 'Nothing to undo.');
+    return answer(vi ? 'Đã đi lại. Mời bạn đi.' : 'Undone. Your move.');
+  }
+  if(/\b(lap lai|nhac lai|doc lai|nuoc vua roi|nuoc cuoi|repeat|say again|last move)\b/.test(s)) return answer(lastMoveText());
+
+  // ---- hỏi về bàn cờ
+  const words = s.split(' ');
+  const hasWhere = /\b(o dau|dau|where|nam o|dang o)\b/.test(s);
+  const wantsBoard = /\b(doc ban co|ban co|read board|read the board|the board|vi tri cac quan)\b/.test(s);
+  const side = /\b(trang|white)\b/.test(s) ? 'w' : (/\b(den|black)\b/.test(s) && hasWhere ? 'b' : (/\b(den|black)\b/.test(s) && /\bquan\b/.test(s) ? 'b' : null));
+  let type = null;
+  for(const w of words){ if(PIECE[w]){ type = PIECE[w]; break; } if(w === 'xe'){ type = 'r'; break; } }
+  const sqs = squaresIn(words);
+  if(sqs.length === 1 && /\b(co gi|o nao|what|square|doc o|quan gi|there)\b/.test(s)){
+    const pc = game.get(sqs[0]), N = NAME[langKey()];
+    return answer(sqSpeak(sqs[0]) + ': ' + (pc ? N[pc.type] + ' ' + colorWord(pc.color, vi) : (vi ? 'ô trống' : 'empty')));
+  }
+  if(hasWhere && (side || type)){
+    if(type){
+      const colors = side ? [side] : ['w','b'];
+      return answer(colors.map(c => wherePiece(c, type)).join('. '));
+    }
+    return answer(listSide(side));
+  }
+  if(wantsBoard) return answer(side ? listSide(side) : listSide('w') + '. ' + listSide('b'));
+  return false;
+}
+
+/* ====================== LƯU / KHÔI PHỤC VÁN ====================== */
+function saveGame(){
+  try{ store.set('save', JSON.stringify({pgn:game.pgn(), color:humanColor, ended})); }catch(e){}
+}
+function restoreGame(){
+  try{
+    const d = JSON.parse(store.get('save','null'));
+    if(!d) return false;
+    humanColor = d.color === 'b' ? 'b' : 'w'; $('side').value = humanColor;
+    if(d.pgn && !game.load_pgn(d.pgn)){ game.reset(); return false; }
+    ended = d.ended || null;
+    const h = game.history({verbose:true});
+    lastMove = h.length ? h[h.length-1] : null;
+    return h.length > 0;
+  }catch(e){ game.reset(); return false; }
+}
+
+$('typedForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('typed').value.trim(); if(!v) return;
+  if(handleUtterances([v])) $('typed').value = '';
+});
+
+/* ====================== NHẬN GIỌNG NÓI ====================== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SR_ERR = {
+  'not-allowed':'Chưa được cấp quyền micro. Hãy cho phép micro cho trang này (biểu tượng ổ khóa cạnh thanh địa chỉ). Nếu app đang mở trong khung xem trước thì micro bị chặn: hãy mở trực tiếp bằng https hoặc localhost.',
+  'service-not-allowed':'Trình duyệt không cho dùng nhận giọng nói ở đây. Mở app trực tiếp bằng Chrome hoặc Edge qua https/localhost.',
+  'no-speech':'Không nghe thấy tiếng. Thử nói lại.',
+  'audio-capture':'Không tìm thấy micro.',
+  'network':'Lỗi mạng: Chrome cần internet để nhận giọng nói.',
+  'language-not-supported':'Trình duyệt không hỗ trợ ngôn ngữ này.'
+};
+function canListen(){ return !!SR && humanTurn() && !thinking && !speaking; }
+
+function updateMic(){
+  const m = $('mic');
+  m.classList.toggle('on', handsFree && listening);
+  if(!SR){ m.textContent = '🎤 Trình duyệt không hỗ trợ giọng nói'; return; }
+  if(!handsFree) m.textContent = '🎤 Bật nghe rảnh tay';
+  else if(micBlocked) m.textContent = '⚠ Chưa có quyền micro. Chạm vào trang để thử lại';
+  else if(listening) m.textContent = '● Đang nghe: cứ nói nước đi (bấm để tắt)';
+  else m.textContent = '⏸ Tạm nghe khi máy đi hoặc đọc (tự bật lại)';
+}
+
+function startRec(){
+  starting = true;
+  rec = new SR();
+  rec.lang = $('lang').value;
+  rec.interimResults = true;
+  rec.maxAlternatives = 5;
+  rec.continuous = true;
+  rec.onstart = () => { starting = false; listening = true; listenStart = Date.now(); micBlocked = false; updateMic(); };
+  rec.onresult = ev => {
+    quickFails = 0;
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const res = ev.results[i];
+      if(!canListen()) continue;                 // đang máy đi / đọc: bỏ qua phần còn sót
+      if(res.isFinal){
+        const alts = [];
+        for(let k=0;k<res.length;k++) alts.push(res[k].transcript);
+        handleUtterances(alts, 'voice');
+      } else setHeard('… ' + res[0].transcript);
+    }
+  };
+  rec.onerror = ev => {
+    if(ev.error === 'aborted' || ev.error === 'no-speech') return;
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(ev.error)){
+      micBlocked = true;
+      setHeard('Lỗi nhận giọng nói: ' + ev.error, SR_ERR[ev.error] || '');
+    } else if(ev.error === 'network') setHeard('Lỗi mạng khi nhận giọng nói. App sẽ thử lại.', SR_ERR.network);
+  };
+  rec.onend = () => {
+    starting = false; listening = false;
+    if(Date.now() - listenStart < 1500) quickFails++; else quickFails = 0;
+    updateMic();
+    if(handsFree && !micBlocked){
+      if(quickFails >= 6){
+        handsFree = false; store.set('hf','0'); releaseWake(); updateMic();
+        setHeard('Đã tắt nghe rảnh tay vì micro liên tục bị ngắt.', 'Kiểm tra micro và kết nối mạng rồi bấm bật lại.');
+        return;
+      }
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(syncListening, Math.min(4000, 250 * Math.pow(2, quickFails)));
+    }
+  };
+  try{ rec.start(); }catch(e){ starting = false; listening = false; }
+}
+function syncListening(){
+  if(!SR) return;
+  const want = handsFree && canListen() && !micBlocked;
+  if(want && !listening && !starting){ clearTimeout(restartTimer); startRec(); }
+  else if(!want && (listening || starting)){ try{ rec.stop(); }catch(e){} }
+  updateMic();
+}
+async function getWake(){
+  try{ if('wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }catch(e){}
+}
+function releaseWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock = null; } }catch(e){} }
+function setHandsFree(on){
+  handsFree = on; micBlocked = false; quickFails = 0;
+  store.set('hf', on ? '1' : '0');
+  if(on){ getWake(); try{ speechSynthesis.cancel(); }catch(e){} } else releaseWake();
+  if(!on && listening) try{ rec.stop(); }catch(e){}
+  syncListening();
+  if(on && SR) setHeard('Đã bật nghe rảnh tay. Cứ nói nước đi khi đến lượt bạn.');
+}
+$('mic').addEventListener('click', () => {
+  if(!SR){ setHeard('Trình duyệt này không hỗ trợ nhận giọng nói.', 'Dùng Chrome hoặc Edge, hoặc gõ nước đi vào ô bên dưới.'); return; }
+  setHandsFree(!handsFree);
+});
+// Chạm bất kỳ đâu cũng là "cử chỉ người dùng": dùng để bật lại micro nếu trình duyệt từ chối tự bật
+document.addEventListener('pointerdown', () => { if(handsFree && !listening && !starting){ micBlocked = false; syncListening(); } }, true);
+document.addEventListener('keydown', () => { if(handsFree && !listening){ micBlocked = false; syncListening(); } }, true);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && handsFree){ getWake(); syncListening(); } });
+
+/* ====================== ĐIỀU KHIỂN ====================== */
+function newGame(){
+  clearPending(); ended = null; engineScore = null;
+  game.reset(); selected = null; targets = []; lastMove = null; thinking = false;
+  humanColor = $('side').value; flipped = false;
+  $('opts').innerHTML = ''; setHeard('Ván mới. ' + (humanColor === 'w' ? 'Bạn đi trước.' : 'Máy đi trước.'));
+  send('ucinewgame');
+  render(); updateStatus();
+  if(game.turn() !== humanColor) engineTurn();
+}
+$('newBtn').onclick = newGame;
+$('side').onchange = newGame;
+$('flipBtn').onclick = () => { flipped = !flipped; render(); };
+$('undoBtn').onclick = () => { doUndo(); };
+$('level').oninput = () => {
+  $('levelVal').textContent = $('level').value;
+  store.set('level', $('level').value);
+  send('setoption name Skill Level value ' + $('level').value);
+};
+$('lang').onchange = () => { store.set('lang', $('lang').value); render(); if(listening) try{ rec.stop(); }catch(e){} };
+$('voiceOut').onchange = () => store.set('voiceOut', $('voiceOut').checked ? '1' : '0');
+
+$('level').value = store.get('level', '5'); $('levelVal').textContent = $('level').value;
+$('lang').value = store.get('lang', 'vi-VN');
+$('voiceOut').checked = store.get('voiceOut', '1') === '1';
+if(!SR) setHeard('Trình duyệt này chưa hỗ trợ nhận giọng nói.', 'Dùng Chrome hoặc Edge. Bạn vẫn có thể chạm bàn cờ hoặc gõ nước đi.');
+
+$('logCopy').onclick = () => { try{ navigator.clipboard.writeText($('logText').textContent); $('logCopy').textContent = 'Đã chép'; setTimeout(() => $('logCopy').textContent = 'Sao chép', 1500); }catch(e){} };
+$('logClear').onclick = () => { store.set('log','[]'); renderLog(); };
+renderLog();
+
+window.VoiceChess = {parse, game, handleUtterances, get pending(){ return pending; }, get ended(){ return ended; }};   // phục vụ kiểm thử
+const restored = restoreGame();
+render(); updateStatus(); initEngine();
+if(restored){
+  setHeard('Đã khôi phục ván trước.', isOver() ? resultText() : (humanTurn() ? 'Đến lượt bạn.' : 'Đến lượt máy.'));
+  if(!isOver() && game.turn() !== humanColor) engineTurn();
+}
+if(store.get('hf','0') === '1' && SR) setHandsFree(true); else updateMic();
+})();
+</script>
+</body>
+</html>
